@@ -80,8 +80,7 @@ licenca(dara, aurelia).
 % Fatos: Mercadores banidos (mercador)
 banido(sael).
 
-% Regra 1:
-
+% Regra 1: Mercador Apto
 % As aliancas valem nos dois sentidos.
 aliado(R1, R2) :-
     alianca(R1, R2).
@@ -89,8 +88,8 @@ aliado(R1, R2) :-
 aliado(R1, R2) :-
     alianca(R2, R1).
 
-% O mercador precisa ter licenca para o reino, ter sua cidade-base
-% nesse reino ou em um reino aliado, e nao pode estar banido.
+% O mercador precisa ter licenca para o reino e sua cidade-base deve
+% pertencer a esse reino ou a um reino aliado. Alem disso, nao pode estar banido.
 mercador_apto(Mercador, Reino) :-
     licenca(Mercador, Reino),
     base(Mercador, Cidade),
@@ -98,14 +97,14 @@ mercador_apto(Mercador, Reino) :-
     (ReinoBase = Reino ; aliado(ReinoBase, Reino)),
     \+ banido(Mercador).
 
-%Query 1:
-% Execute no SWISH Prolog: mercador_apto(Mercador, aurelia).
+% Query 1:
+% ?- mercador_apto(Mercador, aurelia).
+% Respostas: Mercador = lia ; Mercador = oren ; Mercador = tavi.
 
 
-%Regra 2:
-
-% Existe uma rota direta em qualquer sentido, as cidades pertencem
-% a reinos diferentes e C1 produz algum produto que C2 nao produz.
+% Regra 2: Troca entre Vizinhos
+% Deve existir uma rota direta em qualquer sentido, as cidades devem
+% pertencer a reinos diferentes e C1 deve produzir algum produto que C2 nao produz.
 troca(C1, C2) :-
     (rota(C1, C2, _) ; rota(C2, C1, _)),
     reino(C1, R1),
@@ -114,39 +113,46 @@ troca(C1, C2) :-
     produz(C1, Produto),
     \+ produz(C2, Produto).
 
-%Query 2:
-% Execute no SWISH Prolog: troca(rocha_negra, Cidade).
+% Query 2:
+% ?- troca(rocha_negra, Cidade).
+% Respostas: Cidade = pinhal ; Cidade = gelo_alto.
 
 
-%Regra 3:
-
-% Caso base: existe uma rota direta usando o meio informado.
+% Regra 3: Viagem por um So Meio
+% Caso base: existe uma rota direta da origem ao destino pelo meio informado.
 por_meio(Origem, Destino, Meio) :-
     rota(Origem, Destino, Meio).
 
-% Passo recursivo: chega a um intermediario pelo mesmo meio e continua.
+% Passo recursivo: existe uma rota ate um intermediario pelo meio informado
+% e desse intermediario e possivel continuar ate o destino pelo mesmo meio.
 por_meio(Origem, Destino, Meio) :-
     rota(Origem, Intermediario, Meio),
     por_meio(Intermediario, Destino, Meio).
 
-%Query 3:
-% Execute no SWISH Prolog: por_meio(solaris, Cidade, estrada).
+% Query 3:
+% ?- por_meio(solaris, Cidade, estrada).
+% Respostas: Cidade = vila_rio ; Cidade = pinhal ; Cidade = forte_cinza ;
+%            Cidade = gelo_alto ; Cidade = rocha_negra.
 
 
-%Regra 4:
-
-% Caso base: chega diretamente ao destino, que nao pode estar sitiado.
+% Regra 4: Rota Segura
+% Caso base: existe uma rota direta ate o destino e ele nao esta sitiado.
 rota_segura(Origem, Destino) :-
     rota(Origem, Destino, _),
     \+ sitiada(Destino).
 
-% Passo recursivo: passa por um intermediario que nao esta sitiado
-% e continua por uma rota segura.
+% Passo recursivo: existe uma rota ate um intermediario que nao esta sitiado
+% e desse intermediario existe uma rota segura ate o destino.
 rota_segura(Origem, Destino) :-
     rota(Origem, Intermediario, _),
     \+ sitiada(Intermediario),
     rota_segura(Intermediario, Destino).
 
-%Query 4:
-% Execute no SWISH Prolog: rota_segura(solaris, Cidade).
-% Execute tambem: rota_segura(solaris, forte_cinza).
+% Query 4:
+% ?- rota_segura(solaris, Cidade).
+% Respostas: Cidade = vila_rio ; Cidade = porto_azul ; Cidade = areia_dourada ;
+%            Cidade = brasa ; Cidade = rocha_negra.
+%
+% ?- rota_segura(solaris, forte_cinza).
+% Resposta: false (nao existe um caminho seguro ate Forte Cinza,
+% pois o caminho disponivel passa pela cidade sitiada Pinhal).
